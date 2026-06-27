@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3550;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --success: #10b981;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCREEN SYSTEM */
+  .screen { display: none; }
+  .screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .header-step { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+  /* MONITOR BAR */
+  .monitor-bar {
+    background: #0d1520;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .vital {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+  }
+  .vital-label { font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  .vital-value { font-family: var(--mono); font-size: 18px; font-weight: 600; }
+  .vital-value.green { color: #00ff88; }
+  .vital-value.yellow { color: #ffd700; }
+  .vital-value.cyan { color: #00d4ff; }
+  .vital-value.orange { color: #ff8c00; }
+  .vital-unit { font-size: 9px; color: var(--muted); }
+  .ecg-line {
+    flex: 1;
+    height: 36px;
+    display: flex;
+    align-items: center;
+  }
+  .ecg-svg { width: 100%; height: 36px; }
+
+  /* PATIENT CARD */
+  .patient-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 20px 0;
+  }
+  .patient-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .patient-name { font-size: 18px; font-weight: 700; }
+  .patient-tag {
+    background: var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .patient-details { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+  .detail-item { display: flex; flex-direction: column; gap: 2px; }
+  .detail-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .detail-value { font-size: 14px; font-weight: 500; }
+
+  /* STEP SEQUENCE */
+  .step-list { padding: 16px 20px; flex: 1; overflow-y: auto; }
+
+  .step-group { margin-bottom: 20px; }
+  .group-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    padding-left: 4px;
+    border-left: 2px solid var(--accent);
+    padding-left: 8px;
+  }
+
+  .step-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+    overflow: hidden;
+  }
+  .step-item.completed {
+    border-color: var(--success);
+    background: #0f2820;
+  }
+  .step-item.active {
+    border-color: var(--accent);
+    background: #0d2229;
+    box-shadow: 0 0 0 1px var(--accent)22;
+  }
+  .step-item.locked { opacity: 0.4; pointer-events: none; }
+  .step-item.failed { border-color: var(--danger); background: #2a0f0f; }
+
+  .step-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .step-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  .completed .step-icon { background: var(--success); border-color: var(--success); color: #000; }
+  .active .step-icon { border-color: var(--accent); color: var(--accent); animation: pulse-border 2s infinite; }
+  .failed .step-icon { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 var(--accent)44; }
+    50% { box-shadow: 0 0 0 4px var(--accent)22; }
+  }
+
+  .step-text { flex: 1; font-size: 13px; font-weight: 500; }
+  .step-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .badge-calc { background: #1e3a5f; color: var(--accent2); }
+  .badge-action { background: #1a3020; color: var(--success); }
+  .badge-critical { background: #3a1a1a; color: var(--danger); }
+
+  .step-body { padding: 0 16px 14px 52px; }
+
+  /* DRUG CALC */
+  .drug-calc {
+    background: #0a1525;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-top: 8px;
+  }
+  .drug-calc-title { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .drug-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    align-items: end;
+  }
+  .drug-info { }
+  .drug-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .drug-formula { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .drug-input-group { display: flex; flex-direction: column; gap: 3px; }
+  .drug-input-label { font-size: 10px; color: var(--muted); }
+  .drug-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 6px 10px;
+    width: 100%;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .drug-input:focus { outline: none; border-color: var(--accent); }
+  .drug-input.correct { border-color: var(--success); background: #0f2820; color: var(--success); }
+  .drug-input.wrong { border-color: var(--danger); background: #2a0f0f; color: var(--danger); }
+  .drug-feedback { font-size: 11px; min-height: 16px; font-family: var(--mono); }
+  .drug-feedback.ok { color: var(--success); }
+  .drug-feedback.err { color: var(--danger); }
+
+  /* ACTION BUTTON */
+  .action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+    margin-top: 10px;
+  }
+  .action-btn:hover { background: #00efc0; transform: translateY(-1px); }
+  .action-btn.secondary { background: var(--border); color: var(--text); }
+  .action-btn.secondary:hover { background: #3a4d6a; }
+  .action-btn.danger { background: var(--danger); color: #fff; }
+  .action-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .check-btn {
+    background: var(--accent2);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+  .check-btn:hover { background: #2563eb; }
+
+  /* SELECT MODE SCREEN */
+  .select-screen {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 24px;
+    background: var(--bg);
+  }
+  .select-title { font-size: 28px; font-weight: 700; text-align: center; }
+  .select-subtitle { color: var(--muted); font-size: 14px; text-align: center; max-width: 400px; }
+  .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; width: 100%; max-width: 700px; }
+  .mode-card {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mode-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,170,0.1); }
+  .mode-icon { font-size: 32px; }
+  .mode-name { font-size: 16px; font-weight: 700; }
+  .mode-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .mode-tag { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; width: fit-content; }
+  .tag-lma { background: #1e3a5f; color: #60a5fa; }
+  .tag-rsi { background: #3a1a1a; color: #f87171; }
+  .tag-regular { background: #1a3020; color: #34d399; }
+  .tag-emergence { background: #2d1a3a; color: #c084fc; }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap { height: 3px; background: var(--border); }
+  .progress-bar-fill { height: 3px; background: var(--accent); transition: width 0.4s ease; }
+
+  /* WEIGHT INPUT */
+  .weight-setup {
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 20px;
+    margin: 16px 20px;
+  }
+  .weight-setup h3 { font-size: 14px; color: var(--accent); margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase; }
+  .weight-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .weight-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 20px;
+    padding: 8px 14px;
+    width: 100px;
+    text-align: center;
+  }
+  .weight-input:focus { outline: none; border-color: var(--accent); }
+  .weight-result { font-family: var(--mono); font-size: 13px; color: var(--accent); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--success);
+    color: #000;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    z-index: 999;
+    transform: translateX(120%);
+    transition: transform 0.3s;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast.error { background: var(--danger); color: #fff; }
+  .toast.warn { background: var(--warn); color: #000; }
+
+  /* RESULTS */
+  .results-screen {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    gap: 20px;
+    text-align: center;
+  }
+  .score-ring {
+    width: 120px;
+    height: 120px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-text { font-size: 32px; font-weight: 700; font-family: var(--mono); }
+  .score-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .score-ring svg { position: absolute; top: 0; left: 0; transform: rotate(-90deg); }
+
+  .result-details { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; max-width: 400px; width: 100%; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .result-row:last-child { border-bottom: none; }
+
+  /* HINT */
+  .hint-box {
+    background: #1a2a1a;
+    border: 1px solid #2a4a2a;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #86efac;
+    margin-top: 8px;
+    font-family: var(--mono);
+  }
+
+  /* CRITICAL WARNING */
+  .critical-alert {
+    background: #3a0f0f;
+    border: 2px solid var(--danger);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #fca5a5;
+    font-weight: 600;
+  }
+
+  .seq-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 0;
+  }
+  .seq-arrow { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- SELECT MODE SCREEN -->
+<div class="screen active" id="screen-select">
+  <div style="background:var(--surface);border-bottom:1px solid var(--border);padding:20px 24px;">
+    <div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--accent);margin-bottom:4px;">DBAP805 — Basic Principles of Anesthesia II</div>
+    <div style="font-size:24px;font-weight:700;">Induction Sequence Trainer</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px;">Practice anesthesia induction sequences with drug dose calculations</div>
+  </div>
+  <div style="padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:20px;flex:1;justify-content:center;">
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startMode('lma')">
+        <div class="mode-icon">😷</div>
+        <div class="mode-tag tag-lma">LMA</div>
+        <div class="mode-name">LMA Induction</div>
+        <div class="mode-desc">Supraglottic airway — fentanyl, lidocaine, propofol with LMA placement and assisted ventilation</div>
+      </div>
+      <div class="mode-card" onclick="startMode('regular')">
+        <div class="mode-icon">🫁</div>
+        <div class="mode-tag tag-regular">Regular</div>
+        <div class="mode-name">Regular Induction</div>
+        <div class="mode-desc">Standard ETT intubation — includes rocuronium, mask ventilation, and laryngoscopy</div>
+      </div>
+      <div class="mode-card" onclick="startMode('rsi')">
+        <div class="mode-icon">⚡</div>
+        <div class="mode-tag tag-rsi">RSI</div>
+        <div class="mode-name">Rapid Sequence</div>
+        <div class="mode-desc">Full-stomach precautions — cricoid pressure, succinylcholine, NO mask ventilation</div>
+      </div>
+      <div class="mode-card" onclick="startMode('emergence')">
+        <div class="mode-icon">🌅</div>
+        <div class="mode-tag tag-emergence">Emergence</div>
+        <div class="mode-name">Emergence</div>
+        <div class="mode-desc">Reversal of neuromuscular blockade, restoration of spontaneous ventilation, and extubation</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN SIMULATION SCREEN -->
+<div class="screen" id="screen-sim">
+  <div class="header">
+    <div class="header-title" id="sim-mode-label">LMA Induction</div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span class="header-step" id="step-counter">Step 0/0</span>
+      <button class="action-btn secondary" style="padding:6px 12px;font-size:11px;" onclick="showSelect()">← Exit</button>
+    </div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+
+  <!-- VITALS -->
+  <div class="monitor-bar" id="monitor-bar">
+    <div class="vital">
+      <span class="vital-label">SpO2</span>
+      <span class="vital-value green" id="v-spo2">—</span>
+      <span class="vital-unit">%</span>
+    </div>
+    <div class="vital">
+      <span class="vital-label">NIBP</span>
+      <span class="vital-value yellow" id="v-nibp">—</span>
+      <span class="vital-unit">mmHg</span>
+    </div>
+    <div class="vital">
+      <span class="vital-label">HR</span>
+      <span class="vital-value green" id="v-hr">—</span>
+      <span class="vital-unit">bpm</span>
+    </div>
+    <div class="vital">
+      <span class="vital-label">ETCO2</span>
+      <span class="vital-value cyan" id="v-etco2">—</span>
+      <span class="vital-unit">mmHg</span>
+    </div>
+    <div class="vital">
+      <span class="vital-label">Temp</span>
+      <span class="vital-value orange" id="v-temp">—</span>
+      <span class="vital-unit">°F</span>
+    </div>
+    <div class="ecg-line">
+      <svg class="ecg-svg" id="ecg-svg" viewBox="0 0 300 36" preserveAspectRatio="none">
+        <polyline id="ecg-line" points="" fill="none" stroke="#00ff88" stroke-width="1.5" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- PATIENT INFO -->
+  <div class="patient-panel" id="patient-panel">
+    <div class="patient-header">
+      <div class="patient-name" id="pt-name">—</div>
+      <span class="patient-tag" id="pt-case">ASA II</span>
+    </div>
+    <div class="patient-details">
+      <div class="detail-item"><span class="detail-label">Age</span><span class="detail-value" id="pt-age">—</span></div>
+      <div class="detail-item"><span class="detail-label">Weight (lbs)</span><span class="detail-value" id="pt-lbs">—</span></div>
+      <div class="detail-item"><span class="detail-label">Weight (kg)</span><span class="detail-value" id="pt-kg">—</span></div>
+      <div class="detail-item"><span class="detail-label">Procedure</span><span class="detail-value" id="pt-proc">—</span></div>
+      <div class="detail-item"><span class="detail-label">Allergies</span><span class="detail-value" id="pt-allergy">—</span></div>
+      <div class="detail-item"><span class="detail-label">PMH</span><span class="detail-value" id="pt-pmh">—</span></div>
+    </div>
+  </div>
+
+  <!-- WEIGHT SETUP (shown first) -->
+  <div class="weight-setup" id="weight-setup" style="display:none;">
+    <h3>⚖️ Calculate Patient Weight</h3>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Convert lbs → kg using the formula: lbs ÷ 2, then subtract 10%</div>
+    <div class="weight-row">
+      <div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Patient weight: <strong style="color:var(--text)" id="ws-lbs-display">—</strong> lbs</div>
+        <div style="font-size:11px;color:var(--muted);">Formula: lbs÷2 = X, then X − (X×0.1)</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px;">Your answer (kg):</div>
+        <input class="weight-input" type="number" id="ws-kg-input" placeholder="kg" onchange="checkWeight()" oninput="checkWeight()">
+      </div>
+      <div id="ws-feedback" class="weight-result"></div>
+    </div>
+    <button class="check-btn" onclick="confirmWeight()">Confirm Weight & Begin →</button>
+  </div>
+
+  <!-- STEPS LIST -->
+  <div class="step-list" id="step-list"></div>
+</div>
+
+<!-- RESULTS SCREEN -->
+<div class="screen" id="screen-results">
+  <div class="results-screen">
+    <div>
+      <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);text-align:center;margin-bottom:8px;">Simulation Complete</div>
+      <div style="font-size:22px;font-weight:700;text-align:center;" id="results-mode-label">—</div>
+    </div>
+    <div class="score-ring">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#2a3550" stroke-width="8"/>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="8"
+          stroke-dasharray="326.7" stroke-dashoffset="326.7" id="score-arc" stroke-linecap="round"/>
+      </svg>
+      <div style="text-align:center;">
+        <div class="score-text" id="score-pct">—%</div>
+        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;" id="score-verdict">—</div>
+      </div>
+    </div>
+    <div class="result-details" id="result-details"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+      <button class="action-btn" onclick="retryMode()">🔄 Retry Same Mode</button>
+      <button class="action-btn secondary" onclick="showSelect()">← Choose Mode</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// STATE
+// =============================================
+let currentMode = null;
+let currentPatient = null;
+let currentSteps = [];
+let stepStates = []; // 'locked','active','completed','failed'
+let currentStepIndex = 0;
+let score = { correct: 0, total: 0, drugErrors: 0 };
+let weightConfirmed = false;
+let ecgAnimFrame;
+let ecgPhase = 0;
+
+// =============================================
+// PATIENTS
+// =============================================
+const PATIENTS = [
+  { name: "Margaret Holt", age: "58 F", lbs: 160, proc: "Laparoscopic cholecystectomy", asa: "ASA II", allergy: "NKDA", pmh: "HTN, GERD" },
+  { name: "James Ortega", age: "42 M", lbs: 200, proc: "Right knee arthroscopy", asa: "ASA I", allergy: "Penicillin", pmh: "None" },
+  { name: "Patricia Webb", age: "67 F", lbs: 180, proc: "Inguinal hernia repair", asa: "ASA III", allergy: "Sulfa", pmh: "DM2, HTN, OSA" },
+  { name: "Dennis Park", age: "35 M", lbs: 220, proc: "Appendectomy", asa: "ASA II", allergy: "NKDA", pmh: "Anxiety" },
+  { name: "Linda Castillo", age: "51 F", lbs: 145, proc: "Thyroidectomy", asa: "ASA II", allergy: "Latex", pmh: "Hypothyroidism" },
+];
+
+function calcKg(lbs) { return Math.round((lbs/2) * 0.9); }
+
+// =============================================
+// STEP DEFINITIONS
+// =============================================
+function buildSteps(mode, patient) {
+  const kg = patient.kg;
+
+  // Drug dose helpers
+  const fentDose = [kg*1, kg*2]; // 1-2 mcg/kg
+  const fentVol = [fentDose[0]/50, fentDose[1]/50];
+  const lidoDose = kg; // 1 mg/kg
+  const lidoVol = lidoDose/20;
+  const propDose = [kg*1, kg*2]; // 1-2 mg/kg
+  const propVol = [propDose[0]/10, propDose[1]/10];
+  const rocDose = Math.round(kg*0.6*10)/10;
+  const rocVol = Math.round(rocDose/10*10)/10;
+  const sucsDose = [Math.round(kg*1*10)/10, Math.round(kg*1.5*10)/10];
+  const sucsVol = [Math.round(sucsDose[0]/20*10)/10, Math.round(sucsDose[1]/20*10)/10];
+  const sugDose2 = kg*2, sugDose4 = kg*4, sugDose16 = kg*16;
+  const sugVol2 = sugDose2/100, sugVol4 = sugDose4/100;
+  const glyDose = [Math.round(kg*0.010*100)/100, Math.round(kg*0.020*100)/100];
+  const neoDose = [Math.round(kg*0.025*100)/100, Math.round(kg*0.075*100)/100];
+
+  const pre = [
+    {
+      id: 'monitors', group: 'Pre-Induction',
+      text: 'Apply monitors (ECG, SpO2, NIBP)',
+      type: 'action',
+      badge: 'action',
+      detail: 'Connect all three monitors before touching the patient. Safety first.',
+      action: 'Applied monitors — ECG leads, pulse ox, blood pressure cuff',
+      onComplete: () => { applyVitals(patient, 'pre'); }
+    },
+    {
+      id: 'baseline', group: 'Pre-Induction',
+      text: 'Obtain baseline vital signs',
+      type: 'action',
+      badge: 'action',
+      detail: 'Cycle the NIBP and record SpO2, HR, and BP before any medications.',
+      action: 'Obtained baseline vitals',
+      onComplete: () => {}
+    },
+    {
+      id: 'preoxygenate', group: 'Pre-Induction',
+      text: 'Perform pre-oxygenation',
+      type: 'action',
+      badge: 'action',
+      detail: 'Apply tight mask seal · O₂ flow >6 L/min · APL valve open (set to zero). Must reach ONE of: 3 forced VCs, 3 min 100% O₂, or EtO₂ >85%.',
+      action: 'Pre-oxygenated — tight mask seal, O₂ >6 L/min, APL open, EtO₂ >85% achieved',
+      critical: mode === 'rsi' ? 'RSI: O₂ >6 L/min. APL open. NO positive pressure ventilation after induction.' : null
+    },
+  ];
+
+  const drugs_base = [
+    {
+      id: 'drug_fent', group: 'Drug Calculations',
+      text: 'Calculate & administer Fentanyl',
+      type: 'drug',
+      badge: 'calc',
+      drug: { name: 'Fentanyl', formula: '1–2 mcg/kg · 50 mcg/ml', doseMin: fentDose[0], doseMax: fentDose[1], volMin: fentVol[0], volMax: fentVol[1], doseUnit: 'mcg', volUnit: 'ml' }
+    },
+    {
+      id: 'drug_lido', group: 'Drug Calculations',
+      text: 'Calculate & administer Lidocaine',
+      type: 'drug',
+      badge: 'calc',
+      drug: { name: 'Lidocaine', formula: '1 mg/kg · 20 mg/ml', doseMin: lidoDose, doseMax: lidoDose, volMin: lidoVol, volMax: lidoVol, doseUnit: 'mg', volUnit: 'ml' }
+    },
+    {
+      id: 'drug_prop', group: 'Drug Calculations',
+      text: 'Calculate & administer Propofol',
+      type: 'drug',
+      badge: 'calc',
+      drug: { name: 'Propofol', formula: '1–2 mg/kg · 10 mg/ml', doseMin: propDose[0], doseMax: propDose[1], volMin: propVol[0], volMax: propVol[1], doseUnit: 'mg', volUnit: 'ml' }
+    },
+  ];
+
+  const lidReflex = {
+    id: 'lid_reflex', group: 'Airway Management',
+    text: 'Monitor for loss of lid reflex & tape eyes',
+    type: 'action',
+    badge: 'action',
+    detail: 'Watch for lid reflex to disappear as propofol takes effect. Once lost, gently tape eyes closed.',
+    action: 'Loss of lid reflex confirmed — eyes taped'
+  };
+
+  if (mode === 'lma') {
+    return [
+      ...pre,
+      ...drugs_base,
+      lidReflex,
+      {
+        id: 'lma_insert', group: 'Airway Management',
+        text: 'LMA insertion & circuit connection',
+        type: 'action',
+        badge: 'action',
+        detail: 'Select appropriate size LMA. Insert, connect to anesthesia circuit, adjust APL valve. Confirm seal. Turn volatile agent on.',
+        action: 'LMA inserted — circuit connected, seal confirmed, volatile on'
+      },
+      {
+        id: 'ventilation', group: 'Airway Management',
+        text: 'Assisted ventilation & confirm ETCO2',
+        type: 'action',
+        badge: 'action',
+        detail: 'Hand-bag or PSV Pro · 1 L/min O₂ + 1 L/min air · Confirm positive ETCO₂ waveform.',
+        action: 'ETCO2 confirmed — ventilator settings set, 1L O₂ + 1L air',
+        onComplete: () => { applyVitals(patient, 'maintained'); }
+      },
+      {
+        id: 'safety', group: 'Safety & Professionalism',
+        text: 'Safety check (PPE, ergonomics, patient)',
+        type: 'action',
+        badge: 'action',
+        detail: 'Confirm: posture, gloves, mask, eye protection · table height appropriate · anesthesia machine positioned correctly.',
+        action: 'Safety check complete'
+      },
+    ];
+  }
+
+  if (mode === 'regular') {
+    return [
+      ...pre,
+      ...drugs_base,
+      lidReflex,
+      {
+        id: 'drug_roc', group: 'Drug Calculations',
+        text: 'Calculate & administer Rocuronium',
+        type: 'drug',
+        badge: 'calc',
+        drug: { name: 'Rocuronium', formula: '0.6 mg/kg · 10 mg/ml', doseMin: rocDose, doseMax: rocDose, volMin: rocVol, volMax: rocVol, doseUnit: 'mg', volUnit: 'ml' }
+      },
+      {
+        id: 'mask_vent', group: 'Airway Management',
+        text: 'Mask ventilation — confirm ETCO2',
+        type: 'action',
+        badge: 'action',
+        detail: 'Provide PPV with tight mask seal. Adjust APL valve. Confirm chest rise, fog in mask, + ETCO₂. Turn volatile on.',
+        action: 'Mask ventilation confirmed — ETCO2 positive, volatile on'
+      },
+      {
+        id: 'intubate', group: 'Airway Management',
+        text: 'Laryngoscopy & endotracheal intubation',
+        type: 'action',
+        badge: 'action',
+        detail: 'DL with correct blade · Insert ETT · Confirm depth (cm at lip) · Inflate cuff · Auscultate bilateral midaxillary · Confirm ETCO₂.',
+        action: 'ETT placed — correct depth, cuff inflated, bilateral breath sounds, ETCO2 confirmed',
+        critical: 'Remember: gases off before laryngoscopy, back on after tube confirmed.',
+        onComplete: () => { applyVitals(patient, 'intubated'); }
+      },
+      {
+        id: 'maint', group: 'Maintenance',
+        text: 'Set maintenance mode',
+        type: 'action',
+        badge: 'action',
+        detail: 'Volatile agent on · 1 L air + 1 L O₂ · Set correct ventilator settings.',
+        action: 'Maintenance mode — volatile on, 1L O₂ + 1L air, vent settings confirmed'
+      },
+      {
+        id: 'calc_reversal', group: 'Drug Calculations',
+        text: 'Calculate reversal agent doses',
+        type: 'drug',
+        badge: 'calc',
+        drug: { name: 'Sugammadex (moderate block)', formula: '2 mg/kg · 100 mg/ml', doseMin: sugDose2, doseMax: sugDose2, volMin: sugVol2, volMax: sugVol2, doseUnit: 'mg', volUnit: 'ml' }
+      },
+      {
+        id: 'safety', group: 'Safety & Professionalism',
+        text: 'Safety check (PPE, blade disposal, ergonomics)',
+        type: 'action',
+        badge: 'action',
+        detail: 'Dispose of dirty blade safely · Check posture & PPE · Confirm ergonomics.',
+        action: 'Safety check complete — blade disposed, PPE confirmed'
+      },
+    ];
+  }
+
+  if (mode === 'rsi') {
+    return [
+      ...pre,
+      {
+        id: 'cricoid', group: 'RSI — Critical Steps',
+        text: '⚠️ Apply cricoid pressure BEFORE medications',
+        type: 'action',
+        badge: 'critical',
+        detail: 'Instruct assistant to apply cricoid pressure NOW — before any induction drugs. Verify correct technique (Sellick maneuver). Must be maintained from induction until cuff confirmed.',
+        action: 'Cricoid pressure applied — technique verified',
+        critical: 'CRITICAL: Cricoid must be on BEFORE fentanyl. Maintain until ETT cuff inflated and confirmed.'
+      },
+      ...drugs_base,
+      {
+        id: 'drug_sucs', group: 'Drug Calculations',
+        text: 'Calculate & administer Succinylcholine',
+        type: 'drug',
+        badge: 'calc',
+        drug: { name: 'Succinylcholine', formula: '1–1.5 mg/kg · 20 mg/ml', doseMin: sucsDose[0], doseMax: sucsDose[1], volMin: sucsVol[0], volMax: sucsVol[1], doseUnit: 'mg', volUnit: 'ml' }
+      },
+      {
+        id: 'no_ppv', group: 'RSI — Critical Steps',
+        text: '🚫 NO positive pressure ventilation',
+        type: 'action',
+        badge: 'critical',
+        detail: 'Do NOT mask ventilate after drug administration. Allow fasciculations to complete. Wait for succinylcholine effect (60 sec).',
+        action: 'No PPV — waiting for fasciculations and succinylcholine onset',
+        critical: 'Mask ventilation in RSI = FAIL. Aspiration risk. Skip directly to laryngoscopy.'
+      },
+      {
+        id: 'rsi_intubate', group: 'Airway Management',
+        text: 'Laryngoscopy, intubation & release cricoid',
+        type: 'action',
+        badge: 'action',
+        detail: 'DL · Insert ETT · Confirm depth · Inflate cuff · Auscultate bilaterally · Confirm ETCO₂ · THEN release cricoid pressure · Volatile on.',
+        action: 'ETT confirmed — cuff inflated, ETCO2 positive, bilateral sounds — cricoid released, volatile on',
+        critical: 'Release cricoid ONLY after cuff inflated and position verified.',
+        onComplete: () => { applyVitals(patient, 'intubated'); }
+      },
+      {
+        id: 'rsi_vent', group: 'Maintenance',
+        text: 'Ventilator settings',
+        type: 'action',
+        badge: 'action',
+        detail: '1 L/min O₂ + 1 L/min air · Set appropriate tidal volume and rate.',
+        action: 'Ventilator set — 1L O₂ + 1L air, settings confirmed'
+      },
+      {
+        id: 'safety', group: 'Safety & Professionalism',
+        text: 'Safety check & professionalism',
+        type: 'action',
+        badge: 'action',
+        detail: 'Posture, PPE, ergonomics · Confirm communication with team.',
+        action: 'Safety check complete'
+      },
+    ];
+  }
+
+  if (mode === 'emergence') {
+    return [
+      {
+        id: 'check_tof', group: 'Neuromuscular Reversal',
+        text: 'Check blockade level with TOF (Train-of-Four)',
+        type: 'action',
+        badge: 'action',
+        detail: 'Use peripheral nerve stimulator (PNS). Apply to ulnar nerve at wrist. Assess TOF ratio. Must be T4/T1 ≥0.9 for safe extubation.',
+        action: 'TOF assessed — blockade level determined'
+      },
+      {
+        id: 'calc_sug', group: 'Neuromuscular Reversal',
+        text: 'Calculate Sugammadex dose',
+        type: 'drug',
+        badge: 'calc',
+        drug: { name: 'Sugammadex (moderate)', formula: '2 mg/kg · 100 mg/ml', doseMin: sugDose2, doseMax: sugDose2, volMin: sugVol2, volMax: sugVol2, doseUnit: 'mg', volUnit: 'ml' }
+      },
+      {
+        id: 'give_reversal', group: 'Neuromuscular Reversal',
+        text: 'Administer reversal agent',
+        type: 'action',
+        badge: 'action',
+        detail: 'Give Sugammadex IV. Note time. Monitor TOF for return to T4/T1 ≥0.9.',
+        action: 'Reversal agent administered'
+      },
+      {
+        id: 'volatile_off', group: 'Emergence Sequence',
+        text: 'Turn volatile agent OFF',
+        type: 'action',
+        badge: 'action',
+        detail: 'Discontinue volatile anesthetic agent.',
+        action: 'Volatile agent off'
+      },
+      {
+        id: 'fgf_up', group: 'Emergence Sequence',
+        text: 'Increase fresh gas flows >6 L/min, 100% FiO₂',
+        type: 'action',
+        badge: 'action',
+        detail: 'Increase O₂ to >6 L/min (100% FiO₂) to wash out volatile agent and denitrogenate.',
+        action: 'FGF >6 L/min, 100% FiO₂'
+      },
+      {
+        id: 'bag_mode', group: 'Emergence Sequence',
+        text: 'Switch to bag mode with APL open',
+        type: 'action',
+        badge: 'action',
+        detail: 'Switch ventilator to bag mode. Open APL valve. Support ventilation as needed.',
+        action: 'Bag mode — APL open'
+      },
+      {
+        id: 'spont_vent', group: 'Emergence Sequence',
+        text: 'Verify spontaneous ventilation (Vt >300 ml)',
+        type: 'action',
+        badge: 'action',
+        detail: 'Watch capnograph for spontaneous respiratory effort. Confirm Vt >300 ml. Check ETCO₂ waveform.',
+        action: 'Spontaneous ventilation confirmed — Vt >300 ml, regular ETCO₂'
+      },
+      {
+        id: 'stage2', group: 'Emergence Sequence',
+        text: 'Verify patient is NOT in Stage 2 excitement',
+        type: 'action',
+        badge: 'action',
+        detail: 'Eyes should be midline, regular RR, no coughing/bucking. Do NOT extubate during Stage 2 (delirium phase).',
+        action: 'Stage 2 cleared — eyes midline, regular RR, appropriate depth',
+        critical: 'Stage 2 = eyes deviated, irregular breathing, bucking. WAIT for it to pass.'
+      },
+      {
+        id: 'suction', group: 'Emergence Sequence',
+        text: 'Suction oropharynx',
+        type: 'action',
+        badge: 'action',
+        detail: 'Suction oropharynx with yankauer to clear secretions before extubation.',
+        action: 'Oropharynx suctioned'
+      },
+      {
+        id: 'extubate', group: 'Extubation',
+        text: 'Deflate cuff, extubate with positive pressure',
+        type: 'action',
+        badge: 'critical',
+        detail: 'Deflate ETT cuff. Give a positive pressure breath. Remove ETT on inspiration. Immediately apply O₂ mask at >6 L/min.',
+        action: 'Cuff deflated — extubated with positive pressure — O₂ mask applied',
+        onComplete: () => { applyVitals(patient, 'post'); }
+      },
+      {
+        id: 'verify_post', group: 'Extubation',
+        text: 'Verify spontaneous ventilation & patent airway',
+        type: 'action',
+        badge: 'action',
+        detail: 'Confirm patient is breathing spontaneously with patent airway. Verify ETCO₂ (should see waveform through mask if capnography mask available).',
+        action: 'Spontaneous ventilation and patent airway confirmed post-extubation'
+      },
+    ];
+  }
+
+  return [];
+}
+
+// =============================================
+// VITALS SIMULATION
+// =============================================
+function applyVitals(patient, phase) {
+  const vitals = {
+    pre: { spo2: '98', nibp: '128/82', hr: '74', etco2: '—', temp: '98.6' },
+    preoxygenated: { spo2: '100', nibp: '126/80', hr: '72', etco2: '—', temp: '98.6' },
+    maintained: { spo2: '100', nibp: '110/70', hr: '68', etco2: '35', temp: '98.4' },
+    intubated: { spo2: '100', nibp: '108/68', hr: '65', etco2: '38', temp: '98.4' },
+    post: { spo2: '97', nibp: '132/86', hr: '82', etco2: '42', temp: '98.2' },
+  };
+  const v = vitals[phase] || vitals.pre;
+  document.getElementById('v-spo2').textContent = v.spo2;
+  document.getElementById('v-nibp').textContent = v.nibp;
+  document.getElementById('v-hr').textContent = v.hr;
+  document.getElementById('v-etco2').textContent = v.etco2;
+  document.getElementById('v-temp').textContent = v.temp;
+}
+
+// ECG animation
+function animateECG() {
+  const pts = [];
+  const w = 300, h = 36, mid = 18;
+  for (let x = 0; x < w; x++) {
+    const t = (x + ecgPhase) % 120;
+    let y = mid;
+    if (t > 10 && t < 14) y = mid - 4;
+    else if (t > 14 && t < 18) y = mid + 2;
+    else if (t > 18 && t < 20) y = mid - 16;
+    else if (t > 20 && t < 22) y = mid + 8;
+    else if (t > 22 && t < 26) y = mid - 2;
+    pts.push(`${x},${y}`);
+  }
+  document.getElementById('ecg-line').setAttribute('points', pts.join(' '));
+  ecgPhase = (ecgPhase + 2) % 120;
+  ecgAnimFrame = requestAnimationFrame(animateECG);
+}
+
+// =============================================
+// MODE START
+// =============================================
+function startMode(mode) {
+  currentMode = mode;
+  const pt = PATIENTS[Math.floor(Math.random() * PATIENTS.length)];
+  pt.kg = calcKg(pt.lbs);
+  currentPatient = pt;
+
+  document.getElementById('screen-select').classList.remove('active');
+  document.getElementById('screen-results').classList.remove('active');
+  document.getElementById('screen-sim').classList.add('active');
+
+  const labels = { lma: 'LMA Induction', regular: 'Regular Induction', rsi: 'Rapid Sequence Induction', emergence: 'Emergence' };
+  document.getElementById('sim-mode-label').textContent = labels[mode];
+  document.getElementById('results-mode-label').textContent = labels[mode];
+
+  // Patient info
+  document.getElementById('pt-name').textContent = pt.name;
+  document.getElementById('pt-age').textContent = pt.age;
+  document.getElementById('pt-lbs').textContent = pt.lbs + ' lbs';
+  document.getElementById('pt-kg').textContent = '— (calculate)';
+  document.getElementById('pt-proc').textContent = pt.proc;
+  document.getElementById('pt-case').textContent = pt.asa;
+  document.getElementById('pt-allergy').textContent = pt.allergy;
+  document.getElementById('pt-pmh').textContent = pt.pmh;
+
+  // Vitals
+  document.getElementById('v-spo2').textContent = '—';
+  document.getElementById('v-nibp').textContent = '—';
+  document.getElementById('v-hr').textContent = '—';
+  document.getElementById('v-etco2').textContent = '—';
+  document.getElementById('v-temp').textContent = '—';
+
+  // Weight setup (not needed for emergence - weight already known)
+  weightConfirmed = false;
+  document.getElementById('ws-lbs-display').textContent = pt.lbs;
+  document.getElementById('ws-kg-input').value = '';
+  document.getElementById('ws-feedback').textContent = '';
+  document.getElementById('ws-kg-input').className = 'weight-input';
+
+  // Show weight setup first
+  document.getElementById('weight-setup').style.display = 'block';
+  document.getElementById('step-list').innerHTML = '';
+
+  score = { correct: 0, total: 0, drugErrors: 0 };
+  currentStepIndex = 0;
+
+  // ECG
+  if (ecgAnimFrame) cancelAnimationFrame(ecgAnimFrame);
+  animateECG();
+}
+
+// =============================================
+// WEIGHT CHECK
+// =============================================
+function checkWeight() {
+  const val = parseFloat(document.getElementById('ws-kg-input').value);
+  const correct = currentPatient.kg;
+  const fb = document.getElementById('ws-feedback');
+  const inp = document.getElementById('ws-kg-input');
+  if (!val) { fb.textContent = ''; inp.className = 'weight-input'; return; }
+  if (Math.abs(val - correct) <= 2) {
+    fb.textContent = `✓ Correct! ${correct} kg`;
+    fb.style.color = 'var(--success)';
+    inp.className = 'weight-input correct';
+  } else {
+    fb.textContent = `✗ Recheck formula: ${currentPatient.lbs} ÷ 2 = ${currentPatient.lbs/2}, then −10%`;
+    fb.style.color = 'var(--danger)';
+    inp.className = 'weight-input wrong';
+  }
+}
+
+function confirmWeight() {
+  const val = parseFloat(document.getElementById('ws-kg-input').value);
+  const correct = currentPatient.kg;
+  if (Math.abs(val - correct) > 2) {
+    showToast('Incorrect weight. Recheck formula: lbs ÷ 2, subtract 10%.', 'error');
+    return;
+  }
+  document.getElementById('pt-kg').textContent = correct + ' kg ✓';
+  document.getElementById('weight-setup').style.display = 'none';
+  weightConfirmed = true;
+  currentSteps = buildSteps(currentMode, currentPatient);
+  stepStates = currentSteps.map((_, i) => i === 0 ? 'active' : 'locked');
+  renderSteps();
+}
+
+// =============================================
+// RENDER STEPS
+// =============================================
+function renderSteps() {
+  const list = document.getElementById('step-list');
+  list.innerHTML = '';
+  let currentGroup = '';
+  const total = currentSteps.length;
+  const done = stepStates.filter(s => s === 'completed').length;
+
+  document.getElementById('step-counter').textContent = `Step ${done}/${total}`;
+  document.getElementById('progress-fill').style.width = `${(done/total)*100}%`;
+
+  currentSteps.forEach((step, i) => {
+    const state = stepStates[i];
+
+    if (step.group !== currentGroup) {
+      currentGroup = step.group;
+      const gt = document.createElement('div');
+      gt.className = 'step-group';
+      const gtitle = document.createElement('div');
+      gtitle.className = 'group-title';
+      gtitle.textContent = step.group;
+      gt.appendChild(gtitle);
+      list.appendChild(gt);
+    }
+
+    const el = document.createElement('div');
+    el.className = `step-item ${state}`;
+    el.id = `step-${i}`;
+
+    const iconMap = { completed: '✓', failed: '✗', active: (i+1), locked: (i+1) };
+    const badgeMap = { calc: '<span class="step-badge badge-calc">CALCULATE</span>', action: '<span class="step-badge badge-action">ACTION</span>', critical: '<span class="step-badge badge-critical">CRITICAL</span>' };
+
+    const header = document.createElement('div');
+    header.className = 'step-header';
+    header.innerHTML = `
+      <div class="step-icon">${iconMap[state] || (i+1)}</div>
+      <div class="step-text">${step.text}</div>
+      ${badgeMap[step.badge] || ''}
+    `;
+
+    el.appendChild(header);
+
+    if (state === 'active') {
+      const body = document.createElement('div');
+      body.className = 'step-body';
+      body.innerHTML = buildStepBody(step, i);
+      el.appendChild(body);
+
+      // Scroll into view
+      setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+    }
+
+    list.appendChild(el);
+  });
+}
+
+function buildStepBody(step, i) {
+  if (step.type === 'drug') {
+    const d = step.drug;
+    const minD = Math.round(d.doseMin * 10) / 10;
+    const maxD = Math.round(d.doseMax * 10) / 10;
+    const minV = Math.round(d.volMin * 100) / 100;
+    const maxV = Math.round(d.volMax * 100) / 100;
+
+    const doseHint = minD === maxD ? `${minD} ${d.doseUnit}` : `${minD}–${maxD} ${d.doseUnit}`;
+    const volHint = minV === maxV ? `${minV} ${d.volUnit}` : `${minV}–${maxV} ${d.volUnit}`;
+
+    return `
+      <div class="drug-calc">
+        <div class="drug-calc-title">💊 Drug Dose Calculation — Patient: ${currentPatient.kg} kg</div>
+        <div class="drug-row">
+          <div class="drug-info">
+            <div class="drug-name">${d.name}</div>
+            <div class="drug-formula">${d.formula}</div>
+          </div>
+          <div class="drug-input-group">
+            <div class="drug-input-label">Dose (${d.doseUnit})</div>
+            <input class="drug-input" id="dose-${i}" type="number" step="0.1" placeholder="${d.doseUnit}" oninput="checkDrug(${i})">
+            <div class="drug-feedback" id="dose-fb-${i}"></div>
+          </div>
+          <div class="drug-input-group">
+            <div class="drug-input-label">Volume (${d.volUnit})</div>
+            <input class="drug-input" id="vol-${i}" type="number" step="0.01" placeholder="${d.volUnit}" oninput="checkDrug(${i})">
+            <div class="drug-feedback" id="vol-fb-${i}"></div>
+          </div>
+        </div>
+        <button class="check-btn" onclick="submitDrug(${i})">Confirm Dose & Administer →</button>
+      </div>
+    `;
+  }
+
+  let html = '';
+  if (step.detail) {
+    html += `<div style="font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:8px;">${step.detail}</div>`;
+  }
+  if (step.critical) {
+    html += `<div class="critical-alert">⚠️ ${step.critical}</div>`;
+  }
+  html += `<button class="action-btn" onclick="completeAction(${i})">${step.action || 'Mark Complete'} →</button>`;
+  return html;
+}
+
+// =============================================
+// DRUG VALIDATION
+// =============================================
+function checkDrug(i) {
+  const step = currentSteps[i];
+  const d = step.drug;
+  const doseVal = parseFloat(document.getElementById(`dose-${i}`)?.value);
+  const volVal = parseFloat(document.getElementById(`vol-${i}`)?.value);
+
+  const doseOk = !isNaN(doseVal) && doseVal >= d.doseMin * 0.95 && doseVal <= d.doseMax * 1.05;
+  const volOk = !isNaN(volVal) && volVal >= d.volMin * 0.95 && volVal <= d.volMax * 1.05;
+
+  const doseFb = document.getElementById(`dose-fb-${i}`);
+  const volFb = document.getElementById(`vol-fb-${i}`);
+  const doseInp = document.getElementById(`dose-${i}`);
+  const volInp = document.getElementById(`vol-${i}`);
+
+  if (!isNaN(doseVal)) {
+    if (doseOk) { doseFb.textContent = '✓'; doseFb.className = 'drug-feedback ok'; doseInp.className = 'drug-input correct'; }
+    else { doseFb.textContent = '✗ recheck'; doseFb.className = 'drug-feedback err'; doseInp.className = 'drug-input wrong'; }
+  }
+  if (!isNaN(volVal)) {
+    if (volOk) { volFb.textContent = '✓'; volFb.className = 'drug-feedback ok'; volInp.className = 'drug-input correct'; }
+    else { volFb.textContent = '✗ recheck'; volFb.className = 'drug-feedback err'; volInp.className = 'drug-input wrong'; }
+  }
+}
+
+function submitDrug(i) {
+  const step = currentSteps[i];
+  const d = step.drug;
+  const doseVal = parseFloat(document.getElementById(`dose-${i}`)?.value);
+  const volVal = parseFloat(document.getElementById(`vol-${i}`)?.value);
+
+  const doseOk = !isNaN(doseVal) && doseVal >= d.doseMin * 0.95 && doseVal <= d.doseMax * 1.05;
+  const volOk = !isNaN(volVal) && volVal >= d.volMin * 0.95 && volVal <= d.volMax * 1.05;
+
+  score.total++;
+  if (doseOk && volOk) {
+    score.correct++;
+    showToast(`✓ ${d.name} dose correct!`, 'success');
+    advanceStep(i, true);
+  } else {
+    score.drugErrors++;
+    const minD = Math.round(d.doseMin * 10)/10, maxD = Math.round(d.doseMax * 10)/10;
+    const minV = Math.round(d.volMin * 100)/100, maxV = Math.round(d.volMax * 100)/100;
+    const correctD = minD === maxD ? `${minD}` : `${minD}–${maxD}`;
+    const correctV = minV === maxV ? `${minV}` : `${minV}–${maxV}`;
+    showToast(`Incorrect. Correct: ${correctD} ${d.doseUnit} / ${correctV} ml`, 'error');
+    // Still allow to advance after viewing correct answer
+    setTimeout(() => {
+      if (confirm(`Dose: ${correctD} ${d.doseUnit}\nVolume: ${correctV} ml\n\nContinue to next step?`)) {
+        advanceStep(i, false);
+      }
+    }, 500);
+  }
+}
+
+function completeAction(i) {
+  score.total++;
+  score.correct++;
+  if (currentSteps[i].onComplete) currentSteps[i].onComplete();
+  advanceStep(i, true);
+}
+
+function advanceStep(i, success) {
+  stepStates[i] = success ? 'completed' : 'failed';
+  const next = i + 1;
+  if (next < currentSteps.length) {
+    stepStates[next] = 'active';
+    currentStepIndex = next;
+  } else {
+    // Done!
+    setTimeout(showResults, 600);
+    renderSteps();
+    return;
+  }
+  renderSteps();
+}
+
+// =============================================
+// RESULTS
+// =============================================
+function showResults() {
+  document.getElementById('screen-sim').classList.remove('active');
+  document.getElementById('screen-results').classList.add('active');
+
+  const pct = score.total > 0 ? Math.round((score.correct / score.total) * 100) : 100;
+  document.getElementById('score-pct').textContent = pct + '%';
+  document.getElementById('score-verdict').textContent = pct >= 80 ? 'PASS' : 'REMEDIATION';
+  document.getElementById('score-pct').style.color = pct >= 80 ? 'var(--success)' : 'var(--danger)';
+
+  const arc = document.getElementById('score-arc');
+  const circum = 326.7;
+  arc.style.strokeDashoffset = circum - (circum * pct / 100);
+  arc.style.stroke = pct >= 80 ? 'var(--accent)' : 'var(--danger)';
+
+  const details = document.getElementById('result-details');
+  const labels = { lma: 'LMA Induction', regular: 'Regular Induction', rsi: 'Rapid Sequence Induction', emergence: 'Emergence' };
+  details.innerHTML = `
+    <div class="result-row"><span style="color:var(--muted)">Mode</span><span>${labels[currentMode]}</span></div>
+    <div class="result-row"><span style="color:var(--muted)">Patient</span><span>${currentPatient.name} (${currentPatient.kg} kg)</span></div>
+    <div class="result-row"><span style="color:var(--muted)">Steps Completed</span><span>${score.correct} / ${score.total}</span></div>
+    <div class="result-row"><span style="color:var(--muted)">Drug Calc Errors</span><span style="color:${score.drugErrors > 0 ? 'var(--danger)' : 'var(--success)'}">${score.drugErrors}</span></div>
+    <div class="result-row"><span style="color:var(--muted)">Verdict</span><span style="color:${pct >= 80 ? 'var(--success)' : 'var(--danger)'}; font-weight:700;">${pct >= 80 ? '✓ PASS' : '✗ Remediation Required'}</span></div>
+  `;
+}
+
+function retryMode() {
+  startMode(currentMode);
+}
+
+function showSelect() {
+  if (ecgAnimFrame) cancelAnimationFrame(ecgAnimFrame);
+  document.getElementById('screen-sim').classList.remove('active');
+  document.getElementById('screen-results').classList.remove('active');
+  document.getElementById('screen-select').classList.add('active');
+}
+
+// =============================================
+// TOAST
+// =============================================
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
